@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Panel</title>
+<style>:root{color-scheme:light dark}body{font-family:sans-serif;max-width:32rem;margin:auto;padding:1rem}input,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;margin:.25rem 0}td input{width:4.5rem}table{width:100%}</style></head><body>
+<h2>সাহরি ইফতার — Admin</h2>
+<div id="login"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button id="in">Login</button></div>
+<div id="panel" hidden>
+<label>প্রথম রোজা<input id="start" type="date"></label>
+<label>নোটিশ<textarea id="notice"></textarea></label>
+<label>আজকের আয়াত/হাদিস (সূত্রসহ, খালি রাখলে অ্যাপের তালিকা)<textarea id="daily"></textarea></label>
+<label>ঢাকার সরকারি সময় (প্রতি লাইনে: 2027-02-08,05:15,17:50)<textarea id="dhaka" rows="8"></textarea></label>
+<h3>জেলা সংশোধন (মিনিট)</h3><table><thead><tr><th>জেলা</th><th>সাহরি</th><th>ইফতার</th></tr></thead><tbody id="rows"></tbody></table>
+<button id="save">Save</button></div>
+<p id="msg"></p>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,getDoc,setDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT_ID.firebaseapp.com",projectId:"YOUR_PROJECT_ID"});
+const auth=getAuth(app),ref=doc(getFirestore(app),"config","app"),$=id=>document.getElementById(id),say=t=>$("msg").textContent=t;
+const names=["ঢাকা", "গাজীপুর", "নারায়ণগঞ্জ", "নরসিংদী", "মানিকগঞ্জ", "মুন্সিগঞ্জ", "টাঙ্গাইল", "কিশোরগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "রাজবাড়ী", "শরীয়তপুর", "চট্টগ্রাম", "কক্সবাজার", "কুমিল্লা", "ব্রাহ্মণবাড়িয়া", "চাঁদপুর", "ফেনী", "লক্ষ্মীপুর", "নোয়াখালী", "রাঙ্গামাটি", "খাগড়াছড়ি", "বান্দরবান", "রাজশাহী", "বগুড়া", "পাবনা", "সিরাজগঞ্জ", "নাটোর", "নওগাঁ", "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ", "খুলনা", "যশোর", "সাতক্ষীরা", "বাগেরহাট", "কুষ্টিয়া", "ঝিনাইদহ", "মাগুরা", "নড়াইল", "চুয়াডাঙ্গা", "মেহেরপুর", "বরিশাল", "ভোলা", "পটুয়াখালী", "বরগুনা", "পিরোজপুর", "ঝালকাঠি", "সিলেট", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ", "রংপুর", "দিনাজপুর", "ঠাকুরগাঁও", "পঞ্চগড়", "নীলফামারী", "লালমনিরহাট", "কুড়িগ্রাম", "গাইবান্ধা", "ময়মনসিংহ", "জামালপুর", "শেরপুর", "নেত্রকোনা"];
+for(const n of names){const r=$("rows").insertRow();r.insertCell().textContent=n;for(let k=0;k<2;k++){const i=document.createElement("input");i.type="number";i.value=0;r.insertCell().append(i)}}
+$("in").onclick=()=>signInWithEmailAndPassword(auth,$("email").value,$("pass").value).catch(e=>say("Login হয়নি: "+e.code));
+onAuthStateChanged(auth,async u=>{if(!u)return;try{
+const s=await getDoc(ref),c=s.exists()?JSON.parse(s.data().json):{};
+$("start").value=c.start||"";$("notice").value=c.notice||"";$("daily").value=c.daily||"";
+$("dhaka").value=Object.entries(c.dhaka||{}).map(([d,t])=>[d,...t].join(",")).join("\n");
+[...$("rows").rows].forEach((r,k)=>(c.offsets?.[names[k]]||[0,0]).forEach((v,j)=>r.cells[j+1].firstChild.value=v));
+$("login").hidden=true;$("panel").hidden=false}catch(e){say("Data আনা যায়নি, পাতা reload দিন: "+e.code)}});
+$("save").onclick=async()=>{const dhaka={},offsets={};
+for(const line of $("dhaka").value.split("\n").map(x=>x.trim()).filter(Boolean)){
+const m=line.match(/^(\d{4}-\d\d-\d\d),\s*([01]\d:[0-5]\d),\s*([012]\d:[0-5]\d)$/);
+if(!m||m[2]>="12:00"||m[3]<"12:00")return say("ভুল লাইন: "+line);dhaka[m[1]]=[m[2],m[3]]}
+[...$("rows").rows].forEach((r,k)=>{const v=[1,2].map(j=>Math.round(+r.cells[j].firstChild.value||0));if(v[0]||v[1])offsets[names[k]]=v});
+try{await setDoc(ref,{json:JSON.stringify({start:$("start").value,notice:$("notice").value,daily:$("daily").value,dhaka,offsets})});say("Save হয়েছে।")}catch(e){say("Save হয়নি: "+e.code)}};
+</script></body></html>
