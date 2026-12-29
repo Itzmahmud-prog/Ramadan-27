@@ -1,35 +1,354 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Panel</title>
-<style>:root{color-scheme:light dark}body{font-family:sans-serif;max-width:32rem;margin:auto;padding:1rem}input,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;margin:.25rem 0}td input{width:4.5rem}table{width:100%}</style></head><body>
-<h2>সাহরি ইফতার — Admin</h2>
-<div id="login"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button id="in">Login</button></div>
-<div id="panel" hidden>
-<label>প্রথম রোজা<input id="start" type="date"></label>
-<label>নোটিশ<textarea id="notice"></textarea></label>
-<label>আজকের আয়াত/হাদিস (সূত্রসহ, খালি রাখলে অ্যাপের তালিকা)<textarea id="daily"></textarea></label>
-<label>ঢাকার সরকারি সময় (প্রতি লাইনে: 2027-02-08,05:15,17:50)<textarea id="dhaka" rows="8"></textarea></label>
-<h3>জেলা সংশোধন (মিনিট)</h3><table><thead><tr><th>জেলা</th><th>সাহরি</th><th>ইফতার</th></tr></thead><tbody id="rows"></tbody></table>
-<button id="save">Save</button></div>
-<p id="msg"></p>
-<script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const app=initializeApp({apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT_ID.firebaseapp.com",projectId:"YOUR_PROJECT_ID"});
-const auth=getAuth(app),ref=doc(getFirestore(app),"config","app"),$=id=>document.getElementById(id),say=t=>$("msg").textContent=t;
-const names=["ঢাকা", "গাজীপুর", "নারায়ণগঞ্জ", "নরসিংদী", "মানিকগঞ্জ", "মুন্সিগঞ্জ", "টাঙ্গাইল", "কিশোরগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "রাজবাড়ী", "শরীয়তপুর", "চট্টগ্রাম", "কক্সবাজার", "কুমিল্লা", "ব্রাহ্মণবাড়িয়া", "চাঁদপুর", "ফেনী", "লক্ষ্মীপুর", "নোয়াখালী", "রাঙ্গামাটি", "খাগড়াছড়ি", "বান্দরবান", "রাজশাহী", "বগুড়া", "পাবনা", "সিরাজগঞ্জ", "নাটোর", "নওগাঁ", "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ", "খুলনা", "যশোর", "সাতক্ষীরা", "বাগেরহাট", "কুষ্টিয়া", "ঝিনাইদহ", "মাগুরা", "নড়াইল", "চুয়াডাঙ্গা", "মেহেরপুর", "বরিশাল", "ভোলা", "পটুয়াখালী", "বরগুনা", "পিরোজপুর", "ঝালকাঠি", "সিলেট", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ", "রংপুর", "দিনাজপুর", "ঠাকুরগাঁও", "পঞ্চগড়", "নীলফামারী", "লালমনিরহাট", "কুড়িগ্রাম", "গাইবান্ধা", "ময়মনসিংহ", "জামালপুর", "শেরপুর", "নেত্রকোনা"];
-for(const n of names){const r=$("rows").insertRow();r.insertCell().textContent=n;for(let k=0;k<2;k++){const i=document.createElement("input");i.type="number";i.value=0;r.insertCell().append(i)}}
-$("in").onclick=()=>signInWithEmailAndPassword(auth,$("email").value,$("pass").value).catch(e=>say("Login হয়নি: "+e.code));
-onAuthStateChanged(auth,async u=>{if(!u)return;try{
-const s=await getDoc(ref),c=s.exists()?JSON.parse(s.data().json):{};
-$("start").value=c.start||"";$("notice").value=c.notice||"";$("daily").value=c.daily||"";
-$("dhaka").value=Object.entries(c.dhaka||{}).map(([d,t])=>[d,...t].join(",")).join("\n");
-[...$("rows").rows].forEach((r,k)=>(c.offsets?.[names[k]]||[0,0]).forEach((v,j)=>r.cells[j+1].firstChild.value=v));
-$("login").hidden=true;$("panel").hidden=false}catch(e){say("Data আনা যায়নি, পাতা reload দিন: "+e.code)}});
-$("save").onclick=async()=>{const dhaka={},offsets={};
-for(const line of $("dhaka").value.split("\n").map(x=>x.trim()).filter(Boolean)){
-const m=line.match(/^(\d{4}-\d\d-\d\d),\s*([01]\d:[0-5]\d),\s*([012]\d:[0-5]\d)$/);
-if(!m||m[2]>="12:00"||m[3]<"12:00")return say("ভুল লাইন: "+line);dhaka[m[1]]=[m[2],m[3]]}
-[...$("rows").rows].forEach((r,k)=>{const v=[1,2].map(j=>Math.round(+r.cells[j].firstChild.value||0));if(v[0]||v[1])offsets[names[k]]=v});
-try{await setDoc(ref,{json:JSON.stringify({start:$("start").value,notice:$("notice").value,daily:$("daily").value,dhaka,offsets})});say("Save হয়েছে।")}catch(e){say("Save হয়নি: "+e.code)}};
-</script></body></html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>সাহরি ও ইফতার — Admin Panel</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --border: #334155;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #cbd5e1;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
+      max-width: 44rem;
+      margin: 0 auto;
+      padding: 1rem;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    h2, h3 {
+      margin: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 0.75rem;
+    }
+
+    label:first-child {
+      margin-top: 0;
+    }
+
+    input, textarea, button {
+      font: inherit;
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      margin-top: 0.3rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: inherit;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 4.5rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      margin-top: 0.75rem;
+    }
+
+    button.secondary {
+      width: auto;
+      margin-top: 0;
+      padding: 0.45rem 0.85rem;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .table-wrap {
+      max-height: 24rem;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 0.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 0.45rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      z-index: 1;
+    }
+
+    td input {
+      width: 5.2rem;
+      margin: 0;
+      padding: 0.35rem 0.45rem;
+    }
+
+    #msg {
+      min-height: 1.5rem;
+      font-weight: 600;
+      margin: 0.5rem 0;
+    }
+
+    .ok { color: var(--ok); }
+    .err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h2>সাহরি ও ইফতার — Admin</h2>
+    <button id="out" class="secondary" hidden>Logout</button>
+  </div>
+
+  <div id="login" class="card">
+    <label>ইমেইল
+      <input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+    </label>
+    <label>পাসওয়ার্ড
+      <input id="pass" type="password" autocomplete="current-password" placeholder="Password">
+    </label>
+    <button id="in">Login</button>
+  </div>
+
+  <div id="panel" hidden>
+    <div class="card">
+      <label>প্রথম রোজা
+        <input id="start" type="date">
+      </label>
+
+      <label>নোটিশ
+        <textarea id="notice" placeholder="অ্যাপে দেখানোর নোটিশ..."></textarea>
+      </label>
+
+      <label>আজকের আয়াত/হাদিস (সূত্রসহ, খালি রাখলে অ্যাপের তালিকা)
+        <textarea id="daily" placeholder="আয়াত বা হাদিস..."></textarea>
+      </label>
+
+      <label>ঢাকার সরকারি সময় (প্রতি লাইনে: <code>2027-02-08,05:15,17:50</code>)
+        <textarea id="dhaka" rows="8"></textarea>
+      </label>
+    </div>
+
+    <div class="card">
+      <h3>জেলা সংশোধন (মিনিট)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>জেলা</th>
+              <th>সাহরি</th>
+              <th>ইফতার</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <button id="save">Save</button>
+    </div>
+  </div>
+
+  <p id="msg"></p>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const configRef = doc(db, "config", "app");
+
+    const $ = (id) => document.getElementById(id);
+    const say = (text, type = "") => {
+      const el = $("msg");
+      el.textContent = text;
+      el.className = type;
+    };
+
+    const DISTRICTS = [
+      "ঢাকা", "গাজীপুর", "নারায়ণগঞ্জ", "নরসিংদী", "মানিকগঞ্জ", "মুন্সিগঞ্জ", "টাঙ্গাইল", "কিশোরগঞ্জ",
+      "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "রাজবাড়ী", "শরীয়তপুর", "চট্টগ্রাম", "কক্সবাজার", "কুমিল্লা",
+      "ব্রাহ্মণবাড়িয়া", "চাঁদপুর", "ফেনী", "লক্ষ্মীপুর", "নোয়াখালী", "রাঙ্গামাটি", "খাগড়াছড়ি", "বান্দরবান",
+      "রাজশাহী", "বগুড়া", "পাবনা", "সিরাজগঞ্জ", "নাটোর", "নওগাঁ", "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ",
+      "খুলনা", "যশোর", "সাতক্ষীরা", "বাগেরহাট", "কুষ্টিয়া", "ঝিনাইদহ", "মাগুরা", "নড়াইল",
+      "চুয়াডাঙ্গা", "মেহেরপুর", "বরিশাল", "ভোলা", "পটুয়াখালী", "বরগুনা", "পিরোজপুর", "ঝালকাঠি",
+      "সিলেট", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ", "রংপুর", "দিনাজপুর", "ঠাকুরগাঁও", "পঞ্চগড়",
+      "নীলফামারী", "লালমনিরহাট", "কুড়িগ্রাম", "গাইবান্ধা", "ময়মনসিংহ", "জামালপুর", "শেরপুর", "নেত্রকোনা"
+    ];
+
+    const districtInputs = DISTRICTS.map((name) => {
+      const row = $("rows").insertRow();
+      row.insertCell().textContent = name;
+      const sehriInput = Object.assign(document.createElement("input"), { type: "number", value: 0 });
+      const iftarInput = Object.assign(document.createElement("input"), { type: "number", value: 0 });
+      row.insertCell().append(sehriInput);
+      row.insertCell().append(iftarInput);
+      return { name, sehriInput, iftarInput };
+    });
+
+    function parseConfig(snap) {
+      if (!snap.exists()) return {};
+      const raw = snap.data()?.json;
+      if (!raw) return {};
+      return typeof raw === "string" ? JSON.parse(raw) : raw;
+    }
+
+    $("in").onclick = async () => {
+      $("in").disabled = true;
+      say("লগইন হচ্ছে...");
+      try {
+        await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+        say("");
+      } catch (e) {
+        say("Login হয়নি: " + e.code, "err");
+      } finally {
+        $("in").disabled = false;
+      }
+    };
+
+    $("out").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        $("login").hidden = false;
+        $("panel").hidden = true;
+        $("out").hidden = true;
+        return;
+      }
+
+      $("login").hidden = true;
+      $("panel").hidden = false;
+      $("out").hidden = false;
+      say("ডাটা লোড হচ্ছে...");
+
+      try {
+        const snap = await getDoc(configRef);
+        const cfg = parseConfig(snap);
+
+        $("start").value = cfg.start || "";
+        $("notice").value = cfg.notice || "";
+        $("daily").value = cfg.daily || "";
+        $("dhaka").value = Object.entries(cfg.dhaka || {})
+          .map(([date, times]) => `${date},${times[0]},${times[1]}`)
+          .join("\n");
+
+        districtInputs.forEach(({ name, sehriInput, iftarInput }) => {
+          const [s = 0, i = 0] = cfg.offsets?.[name] || [];
+          sehriInput.value = s;
+          iftarInput.value = i;
+        });
+
+        say("ডাটা লোড হয়েছে।", "ok");
+      } catch (e) {
+        say("Data আনা যায়নি, পাতা reload দিন: " + e.code, "err");
+      }
+    });
+
+    $("save").onclick = async () => {
+      const dhaka = {};
+      const lines = $("dhaka").value.split("\n").map((x) => x.trim()).filter(Boolean);
+
+      for (const line of lines) {
+        const m = line.match(/^(\d{4}-\d\d-\d\d),\s*([01]\d:[0-5]\d),\s*([012]\d:[0-5]\d)$/);
+        if (!m || m[2] >= "12:00" || m[3] < "12:00") {
+          return say("ভুল লাইন: " + line, "err");
+        }
+        dhaka[m[1]] = [m[2], m[3]];
+      }
+
+      const offsets = {};
+      districtInputs.forEach(({ name, sehriInput, iftarInput }) => {
+        const s = Math.round(+sehriInput.value || 0);
+        const i = Math.round(+iftarInput.value || 0);
+        if (s || i) offsets[name] = [s, i];
+      });
+
+      const payload = {
+        start: $("start").value,
+        notice: $("notice").value.trim(),
+        daily: $("daily").value.trim(),
+        dhaka,
+        offsets
+      };
+
+      $("save").disabled = true;
+      say("Save হচ্ছে...");
+      try {
+        await setDoc(configRef, { json: JSON.stringify(payload) }, { merge: true });
+        say("Save হয়েছে।", "ok");
+      } catch (e) {
+        say("Save হয়নি: " + e.code, "err");
+      } finally {
+        $("save").disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
