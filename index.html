@@ -33,7 +33,7 @@
 
     body {
       font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
-      max-width: 44rem;
+      max-width: 46rem;
       margin: 0 auto;
       padding: 1rem;
       background: var(--bg);
@@ -51,6 +51,11 @@
 
     h2, h3 {
       margin: 0;
+    }
+
+    h3 {
+      margin-top: 1rem;
+      margin-bottom: 0.4rem;
     }
 
     .card {
@@ -72,7 +77,7 @@
       margin-top: 0;
     }
 
-    input, textarea, button {
+    input, select, textarea, button {
       font: inherit;
       width: 100%;
       padding: 0.6rem 0.75rem;
@@ -81,6 +86,10 @@
       border: 1px solid var(--border);
       background: transparent;
       color: inherit;
+    }
+
+    select {
+      background: var(--card);
     }
 
     textarea {
@@ -106,13 +115,21 @@
       border: 1px solid var(--border);
     }
 
+    button.inline-btn {
+      width: auto;
+      display: inline-block;
+      margin: 0.35rem 0.35rem 0 0;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.9rem;
+    }
+
     button:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
 
     .table-wrap {
-      max-height: 24rem;
+      max-height: 22rem;
       overflow: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -144,6 +161,32 @@
       padding: 0.35rem 0.45rem;
     }
 
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      margin-top: 0.5rem;
+    }
+
+    legend {
+      padding: 0 0.35rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .hint {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0.75rem 0 0.25rem;
+    }
+
     #msg {
       min-height: 1.5rem;
       font-weight: 600;
@@ -162,7 +205,7 @@
 
   <div id="login" class="card">
     <label>ইমেইল
-      <input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+      <input id="email" type="email" autocomplete="username" placeholder="Email">
     </label>
     <label>পাসওয়ার্ড
       <input id="pass" type="password" autocomplete="current-password" placeholder="Password">
@@ -177,15 +220,29 @@
       </label>
 
       <label>নোটিশ
-        <textarea id="notice" placeholder="অ্যাপে দেখানোর নোটিশ..."></textarea>
+        <textarea id="notice"></textarea>
       </label>
 
       <label>আজকের আয়াত/হাদিস (সূত্রসহ, খালি রাখলে অ্যাপের তালিকা)
-        <textarea id="daily" placeholder="আয়াত বা হাদিস..."></textarea>
+        <textarea id="daily"></textarea>
       </label>
 
       <label>ঢাকার সরকারি সময় (প্রতি লাইনে: <code>2027-02-08,05:15,17:50</code>)
         <textarea id="dhaka" rows="8"></textarea>
+      </label>
+
+      <label>হিজরি তারিখ সংশোধন
+        <select id="hijri">
+          <option value="-2">২ দিন পেছাবে</option>
+          <option value="-1">১ দিন পেছাবে</option>
+          <option value="0">সংশোধন নেই</option>
+          <option value="1">১ দিন এগোবে</option>
+          <option value="2">২ দিন এগোবে</option>
+        </select>
+      </label>
+
+      <label>জনপ্রতি ফিতরা (টাকা)
+        <input id="fitra" type="number" min="0">
       </label>
     </div>
 
@@ -203,6 +260,51 @@
           <tbody id="rows"></tbody>
         </table>
       </div>
+    </div>
+
+    <div class="card">
+      <h3>দোয়া</h3>
+      <div id="dlist"></div>
+      <label>শিরোনাম<input id="dtitle"></label>
+      <label>বিস্তারিত<textarea id="dbody" rows="5"></textarea></label>
+      <button type="button" id="dadd">দোয়া যোগ করুন</button>
+    </div>
+
+    <div class="card">
+      <h3>নোটিফিকেশন</h3>
+      <div id="nlist"></div>
+      <label>শিরোনাম<input id="ntitle"></label>
+      <label>বিস্তারিত<textarea id="nbody" rows="5"></textarea></label>
+      <button type="button" id="nadd">নোটিফিকেশন পাঠান</button>
+    </div>
+
+    <div class="card">
+      <h3>রোজার মাসায়েল</h3>
+      <div id="masail"></div>
+
+      <label>বিভাগ
+        <input id="mcat" list="cats" placeholder="যেমন: সেহরি">
+      </label>
+      <datalist id="cats">
+        <option>সেহরি</option>
+        <option>ইফতার</option>
+        <option>রোজা ভঙ্গ</option>
+        <option>তারাবিহ</option>
+      </datalist>
+
+      <label>শিরোনাম<input id="mtitle"></label>
+      <label>বিস্তারিত<textarea id="mbody" rows="6"></textarea></label>
+
+      <fieldset>
+        <legend>প্রিভিউ</legend>
+        <b id="ptitle"></b>
+        <div id="pbody" style="white-space:pre-wrap"></div>
+      </fieldset>
+
+      <button id="madd" type="button">মাসালা যোগ করুন</button>
+      <button id="mcancel" type="button" class="secondary" hidden>ফর্ম বাতিল</button>
+
+      <p class="hint">যোগ, এডিট বা ডিলিটের পর অ্যাপে পাঠাতে Save চাপুন।</p>
       <button id="save">Save</button>
     </div>
   </div>
@@ -214,17 +316,14 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const firebaseConfig = {
+    const app = initializeApp({
       apiKey: "AIzaSyC7BzxIXEubI5ex4XvSyM55Pl-xRXHi6uw",
       authDomain: "ramadan-calender-77826.firebaseapp.com",
       projectId: "ramadan-calender-77826"
-    };
+    });
 
-    const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
-    const configRef = doc(db, "config", "app");
-
+    const configRef = doc(getFirestore(app), "config", "app");
     const $ = (id) => document.getElementById(id);
     const say = (text, type = "") => {
       const el = $("msg");
@@ -243,22 +342,162 @@
       "নীলফামারী", "লালমনিরহাট", "কুড়িগ্রাম", "গাইবান্ধা", "ময়মনসিংহ", "জামালপুর", "শেরপুর", "নেত্রকোনা"
     ];
 
-    const districtInputs = DISTRICTS.map((name) => {
-      const row = $("rows").insertRow();
-      row.insertCell().textContent = name;
-      const sehriInput = Object.assign(document.createElement("input"), { type: "number", value: 0 });
-      const iftarInput = Object.assign(document.createElement("input"), { type: "number", value: 0 });
-      row.insertCell().append(sehriInput);
-      row.insertCell().append(iftarInput);
-      return { name, sehriInput, iftarInput };
+    const DEFAULT_DUAS = [
+      {
+        title: "ইফতারের দোয়া (আবু দাউদ)",
+        body: "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الأَجْرُ إِنْ شَاءَ اللَّهُ\nযাহাবায যামাউ ওয়াবতাল্লাতিল উরূকু ওয়া সাবাতাল আজরু ইনশাআল্লাহ।\nঅর্থ: পিপাসা দূর হলো, শিরা সিক্ত হলো এবং আল্লাহ চাইলে সওয়াব সাব্যস্ত হলো।"
+      },
+      {
+        title: "সাহরি",
+        body: "রোজার নিয়ত অন্তরের সংকল্প, মুখে বলা জরুরি নয়।"
+      },
+      {
+        title: "লাইলাতুল কদরের দোয়া (তিরমিযী)",
+        body: "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي\nআল্লাহুম্মা ইন্নাকা আফুউন তুহিব্বুল আফওয়া ফা'ফু আন্নী।\nঅর্থ: হে আল্লাহ, আপনি ক্ষমাশীল, ক্ষমা পছন্দ করেন, আমাকে ক্ষমা করুন।"
+      }
+    ];
+
+    const districtRows = DISTRICTS.map((name) => {
+      const r = $("rows").insertRow();
+      r.insertCell().textContent = name;
+      const sInput = Object.assign(document.createElement("input"), { type: "number", value: 0 });
+      const iInput = Object.assign(document.createElement("input"), { type: "number", value: 0 });
+      r.insertCell().append(sInput);
+      r.insertCell().append(iInput);
+      return { name, sInput, iInput };
     });
 
-    function parseConfig(snap) {
-      if (!snap.exists()) return {};
-      const raw = snap.data()?.json;
-      if (!raw) return {};
-      return typeof raw === "string" ? JSON.parse(raw) : raw;
+    let masail = [];
+    let editing = -1;
+    let loaded = {};
+    let dualist = [];
+    let notices = [];
+
+    const preview = () => {
+      $("ptitle").textContent = $("mtitle").value;
+      $("pbody").textContent = $("mbody").value;
+    };
+
+    function renderSimpleList(key, items, after) {
+      const nodes = items.map((m, k) => {
+        const row = document.createElement("fieldset");
+        const wrap = document.createElement("div");
+        wrap.className = "item-row";
+        const t = document.createElement("b");
+        t.textContent = m.title;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "secondary";
+        b.textContent = "ডিলিট";
+        b.onclick = () => {
+          if (!confirm("মুছবেন?\n" + m.title)) return;
+          items.splice(k, 1);
+          renderSimpleList(key, items, after);
+          after();
+        };
+        wrap.append(t, b);
+        row.append(wrap);
+        return row;
+      });
+      $(key + "list").replaceChildren(...nodes);
     }
+
+    function bindAdder(key, getItems, makeItem, after) {
+      $(key + "add").onclick = () => {
+        const title = $(key + "title").value.trim();
+        const body = $(key + "body").value.trim();
+        if (!title || !body) return say("শিরোনাম ও বিস্তারিত দুটিই লিখুন।", "err");
+        const items = getItems();
+        items.push(makeItem(title, body));
+        $(key + "title").value = "";
+        $(key + "body").value = "";
+        renderSimpleList(key, items, after);
+        after();
+      };
+    }
+
+    const duaChanged = () => say("Save চাপলে অ্যাপে যাবে।");
+    const sendNow = () => $("save").click();
+
+    bindAdder("d", () => dualist, (title, body) => ({ title, body }), duaChanged);
+    bindAdder("n", () => notices, (title, body) => ({ id: Date.now(), title, body }), sendNow);
+
+    function clearMasailForm() {
+      editing = -1;
+      $("mtitle").value = "";
+      $("mbody").value = "";
+      $("mcat").value = "";
+      preview();
+      $("madd").textContent = "মাসালা যোগ করুন";
+      $("mcancel").hidden = true;
+    }
+
+    function drawMasail() {
+      const nodes = masail.map((m, k) => {
+        const box = document.createElement("fieldset");
+        const title = document.createElement("b");
+        title.textContent = `${k + 1}. ${m.cat ? `[${m.cat}] ` : ""}${m.title}`;
+        box.append(title, document.createElement("br"));
+
+        const addBtn = (label, action) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "secondary inline-btn";
+          b.textContent = label;
+          b.onclick = action;
+          box.append(b);
+        };
+
+        addBtn("এডিট", () => {
+          editing = k;
+          $("mtitle").value = m.title;
+          $("mbody").value = m.body;
+          $("mcat").value = m.cat || "";
+          preview();
+          $("madd").textContent = "পরিবর্তন রাখুন";
+          $("mcancel").hidden = false;
+          $("mtitle").focus();
+        });
+
+        if (k > 0) {
+          addBtn("উপরে তুলুন", () => {
+            [masail[k - 1], masail[k]] = [masail[k], masail[k - 1]];
+            clearMasailForm();
+            drawMasail();
+            say("সাজানো হয়েছে, Save চাপুন।");
+          });
+        }
+
+        addBtn("ডিলিট", () => {
+          if (!confirm("মাসালাটি মুছবেন?\n" + m.title)) return;
+          masail.splice(k, 1);
+          clearMasailForm();
+          drawMasail();
+          say("মোছা হয়েছে, Save চাপুন।");
+        });
+
+        return box;
+      });
+      $("masail").replaceChildren(...nodes);
+    }
+
+    $("madd").onclick = () => {
+      const title = $("mtitle").value.trim();
+      const body = $("mbody").value.trim();
+      const cat = $("mcat").value.trim();
+      if (!title || !body) return say("শিরোনাম ও বিস্তারিত দুটিই লিখুন।", "err");
+      if (editing < 0) masail.push({ title, body, cat });
+      else masail[editing] = { title, body, cat };
+      clearMasailForm();
+      drawMasail();
+      say("তালিকায় রাখা হয়েছে, Save চাপুন।");
+    };
+
+    $("mcancel").onclick = clearMasailForm;
+    $("mtitle").oninput = $("mbody").oninput = () => {
+      $("mcancel").hidden = false;
+      preview();
+    };
 
     $("in").onclick = async () => {
       $("in").disabled = true;
@@ -290,19 +529,37 @@
 
       try {
         const snap = await getDoc(configRef);
-        const cfg = parseConfig(snap);
+        const raw = snap.exists() ? snap.data()?.json : "";
+        const c = raw ? (typeof raw === "string" ? JSON.parse(raw) : raw) : {};
+        loaded = c;
 
-        $("start").value = cfg.start || "";
-        $("notice").value = cfg.notice || "";
-        $("daily").value = cfg.daily || "";
-        $("dhaka").value = Object.entries(cfg.dhaka || {})
-          .map(([date, times]) => `${date},${times[0]},${times[1]}`)
+        $("hijri").value = String(c.hijri ?? 0);
+        $("fitra").value = c.fitra ?? "";
+
+        const extraDuas = (c.duas || "")
+          .split(/\n\s*\n/)
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .map((body) => ({ title: body.split("\n")[0], body }));
+        dualist = c.dualist || [...DEFAULT_DUAS, ...extraDuas];
+        notices = c.notices || [];
+        masail = c.masail || [];
+
+        renderSimpleList("d", dualist, duaChanged);
+        renderSimpleList("n", notices, sendNow);
+        drawMasail();
+
+        $("start").value = c.start || "";
+        $("notice").value = c.notice || "";
+        $("daily").value = c.daily || "";
+        $("dhaka").value = Object.entries(c.dhaka || {})
+          .map(([d, t]) => [d, ...t].join(","))
           .join("\n");
 
-        districtInputs.forEach(({ name, sehriInput, iftarInput }) => {
-          const [s = 0, i = 0] = cfg.offsets?.[name] || [];
-          sehriInput.value = s;
-          iftarInput.value = i;
+        districtRows.forEach(({ name, sInput, iInput }) => {
+          const [s = 0, i = 0] = c.offsets?.[name] || [];
+          sInput.value = s;
+          iInput.value = i;
         });
 
         say("ডাটা লোড হয়েছে।", "ok");
@@ -312,9 +569,12 @@
     });
 
     $("save").onclick = async () => {
+      if ($("mtitle").value.trim() || $("mbody").value.trim()) {
+        return say("ফর্মে লেখা মাসালাটি আগে তালিকায় রাখুন বা বাতিল করুন।", "err");
+      }
+
       const dhaka = {};
       const lines = $("dhaka").value.split("\n").map((x) => x.trim()).filter(Boolean);
-
       for (const line of lines) {
         const m = line.match(/^(\d{4}-\d\d-\d\d),\s*([01]\d:[0-5]\d),\s*([012]\d:[0-5]\d)$/);
         if (!m || m[2] >= "12:00" || m[3] < "12:00") {
@@ -324,16 +584,23 @@
       }
 
       const offsets = {};
-      districtInputs.forEach(({ name, sehriInput, iftarInput }) => {
-        const s = Math.round(+sehriInput.value || 0);
-        const i = Math.round(+iftarInput.value || 0);
+      districtRows.forEach(({ name, sInput, iInput }) => {
+        const s = Math.round(+sInput.value || 0);
+        const i = Math.round(+iInput.value || 0);
         if (s || i) offsets[name] = [s, i];
       });
 
       const payload = {
+        ...loaded,
+        masail,
+        hijri: +$("hijri").value,
+        fitra: Math.max(0, Math.round(+$("fitra").value || 0)),
+        duas: "",
+        dualist,
+        notices,
         start: $("start").value,
-        notice: $("notice").value.trim(),
-        daily: $("daily").value.trim(),
+        notice: $("notice").value,
+        daily: $("daily").value,
         dhaka,
         offsets
       };
@@ -342,6 +609,7 @@
       say("Save হচ্ছে...");
       try {
         await setDoc(configRef, { json: JSON.stringify(payload) }, { merge: true });
+        loaded = payload;
         say("Save হয়েছে।", "ok");
       } catch (e) {
         say("Save হয়নি: " + e.code, "err");
